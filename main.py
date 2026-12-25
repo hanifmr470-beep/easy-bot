@@ -7,37 +7,40 @@ from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, Con
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "0"))
 
-# এখানে মনে থাকবো লেটেস্ট ভিডিও / ফাইল
-saved = {"video": None, "file": None}
+saved = {"videos": [], "files": []}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         await update.message.reply_text("তুমি Admin না")
         return
-    await update.message.reply_text("Bot চালু হইছে ✅ 24h Active\n\nভিডিও দিতে আমাকে ভিডিও পাঠাও।\nফাইল দিতে আমাকে ফাইল পাঠাও।\nভিডিও পাইতে /video লিখো।\nফাইল পাইতে /file লিখো।")
+    await update.message.reply_text(f"Bot চালু হইছে ✅\nভিডিও আছে: {len(saved['videos'])} টা\nফাইল আছে: {len(saved['files'])} টা\n\nভিডিও দিতে ভিডিও পাঠাও।\nসব ভিডিও পাইতে /video লিখো।\nসব ফাইল পাইতে /file লিখো।")
 
 async def video_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not saved["video"]:
+    if not saved["videos"]:
         await update.message.reply_text("এখনো কোনো ভিডিও দেওয়া হয় নাই।")
         return
-    await update.message.reply_video(video=saved["video"])
+    await update.message.reply_text(f"মোট {len(saved['videos'])} টা ভিডিও পাঠাইতেছি...")
+    for vid in saved["videos"]:
+        await update.message.reply_video(video=vid)
 
 async def file_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not saved["file"]:
+    if not saved["files"]:
         await update.message.reply_text("এখনো কোনো ফাইল দেওয়া হয় নাই।")
         return
-    await update.message.reply_document(document=saved["file"])
+    await update.message.reply_text(f"মোট {len(saved['files'])} টা ফাইল পাঠাইতেছি...")
+    for f in saved["files"]:
+        await update.message.reply_document(document=f)
 
 async def save_media(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         await update.message.reply_text("তুমি Admin না, তাই সেভ হবে না।")
         return
     if update.message.video:
-        saved["video"] = update.message.video.file_id
-        await update.message.reply_text("ভিডিও সেভ হইছে ✅ এখন সবাই /video লিখলে এই ভিডিও পাইবো।")
+        saved["videos"].append(update.message.video.file_id)
+        await update.message.reply_text(f"ভিডিও সেভ হইছে ✅ এখন মোট ভিডিও: {len(saved['videos'])} টা")
     elif update.message.document:
-        saved["file"] = update.message.document.file_id
-        await update.message.reply_text("ফাইল সেভ হইছে ✅ এখন সবাই /file লিখলে এই ফাইল পাইবো।")
+        saved["files"].append(update.message.document.file_id)
+        await update.message.reply_text(f"ফাইল সেভ হইছে ✅ এখন মোট ফাইল: {len(saved['files'])} টা")
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
